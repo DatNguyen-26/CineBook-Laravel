@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\MovieRequest;
+use App\Models\Genre;
+use App\Models\Movie;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class MovieController extends Controller
+{
+    public function index(Request $request)
+    {
+        $movies = Movie::with('genre')
+            ->when($request->q, fn ($q, $s) => $q->where('title', 'like', "%{$s}%"))
+            ->latest()->paginate(10)->withQueryString();
+
+        return view('admin.movies.index', compact('movies'));
+    }
+
+    public function create()
+    {
+        return view('admin.movies.form', ['movie' => new Movie, 'genres' => Genre::orderBy('name')->get()]);
+    }
+
+    public function store(MovieRequest $request)
+    {
+        $data = $request->validated();
+        if ($request->hasFile('poster')) {
+            $data['poster'] = $request->file('poster')->store('posters', 'public');
+        }
+        Movie::create($data);
+
+        return redirect()->route('admin.movies.index')->with('success', 'Đã thêm phim mới.');
+    }
+
+    public function edit(Movie $movie)
+    {
+        return view('admin.movies.form', ['movie' => $movie, 'genres' => Genre::orderBy('name')->get()]);
+    }
+
+    public function update(MovieRequest $request, Movie $movie)
+    {
+        $data = $request->validated();
+        if ($request->hasFile('poster')) {
+            if ($movie->poster) {
+                Storage::disk('public')->delete($movie->poster);
+            }
+            $data['poster'] = $request->file('poster')->store('posters', 'public');
+        }
+        $movie->update($data);
+
+        return redirect()->route('admin.movies.index')->with('success', 'Đã cập nhật phim.');
+    }
+
+    public function destroy(Movie $movie)
+    {
+        $movie->delete(); // soft delete: giữ nguyên lịch sử vé
+
+        return back()->with('success', 'Đã xóa phim.');
+    }
+}
