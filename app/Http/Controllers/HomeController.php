@@ -15,15 +15,32 @@ class HomeController extends Controller
     // Tìm kiếm + lọc thể loại + phân trang (giữ từ khóa khi chuyển trang)
     public function index(Request $request)
     {
+        $featuredMovie = Movie::with('genre')
+            ->whereHas('showtimes', fn ($query) => $query->where('start_time', '>', now()))
+            ->whereNotNull('poster')
+            ->latest()->first()
+            ?? Movie::with('genre')
+                ->whereHas('showtimes', fn ($query) => $query->where('start_time', '>', now()))
+            ->latest()->first() ?? Movie::with('genre')->latest()->first();
+        $featuredShowtime = $featuredMovie?->showtimes()
+            ->where('start_time', '>', now())->orderBy('start_time')->first();
+
         $movies = Movie::with('genre')
             ->withAvg('reviews', 'rating')
+            ->when($request->input('period') === 'showing', fn ($q) => $q->whereHas('showtimes', fn ($s) => $s->where('start_time', '>', now())))
+            ->when($request->input('period') === 'coming', fn ($q) => $q->whereDate('release_date', '>', today()))
             ->when($request->q, fn ($q, $s) => $q->where('title', 'like', "%{$s}%"))
             ->when($request->genre, fn ($q, $g) => $q->where('genre_id', $g))
             ->latest()
             ->paginate(8)
             ->withQueryString();
 
-        return view('home', ['movies' => $movies, 'genres' => Genre::orderBy('name')->get()]);
+        return view('home', [
+            'movies' => $movies,
+            'genres' => Genre::orderBy('name')->get(),
+            'featuredMovie' => $featuredMovie,
+            'featuredShowtime' => $featuredShowtime,
+        ]);
     }
 
     public function show(Request $request, Movie $movie)

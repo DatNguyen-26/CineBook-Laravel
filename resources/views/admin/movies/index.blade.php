@@ -16,7 +16,13 @@
     @forelse($movies as $m)
         <tr>
             <td>{{ $m->id }}</td>
-            <td><img src="{{ $m->poster_url }}" width="40" class="rounded" alt=""></td>
+            <td>
+                @if($m->poster_url)
+                    <img src="{{ $m->poster_url }}" width="48" height="68" class="rounded object-fit-cover" alt="Poster {{ $m->title }}" loading="lazy">
+                @else
+                    <span class="badge text-bg-secondary">Chưa có poster</span>
+                @endif
+            </td>
             <td>{{ $m->title }}</td>
             <td>{{ $m->genre->name }}</td>
             <td>{{ $m->duration }} phút</td>

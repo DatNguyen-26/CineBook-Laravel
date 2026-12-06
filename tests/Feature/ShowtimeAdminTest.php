@@ -45,6 +45,19 @@ class ShowtimeAdminTest extends TestCase
         $this->assertSame(1, Showtime::count());
     }
 
+    public function test_cannot_create_a_showtime_for_a_soft_deleted_movie(): void
+    {
+        $existing = $this->makeShowtime();
+        $movie = $existing->movie;
+        $movie->delete();
+
+        $this->actingAs($this->makeAdmin())
+            ->post(route('admin.showtimes.store'), $this->payload($existing))
+            ->assertSessionHasErrors('movie_id');
+
+        $this->assertSame(1, Showtime::count());
+    }
+
     public function test_cannot_overlap_another_showtime_in_the_same_room(): void
     {
         $existing = $this->makeShowtime(); // phim 100 phút bắt đầu 10:00

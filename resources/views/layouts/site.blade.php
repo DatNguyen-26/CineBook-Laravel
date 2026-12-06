@@ -10,47 +10,14 @@
         (function () {
             var t = null;
             try { t = localStorage.getItem('theme'); } catch (e) {}
-            if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            if (!t) t = 'dark';
             document.documentElement.setAttribute('data-bs-theme', t);
         })();
     </script>
     <title>@yield('title', 'CineBook') - CineBook</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
-        body { background:#f6f7fb } .navbar { background:#14172b }
-        /* ===== Chế độ tối ===== */
-        [data-bs-theme=dark] body { background:#0f111a }
-        [data-bs-theme=dark] .bg-white { background-color:#1a1d2e !important }
-        [data-bs-theme=dark] .table { --bs-table-bg:#1a1d2e; --bs-table-striped-bg:#20243a }
-        [data-bs-theme=dark] .card { background-color:#1a1d2e; border-color:#2a2e45 }
-        [data-bs-theme=dark] .form-control, [data-bs-theme=dark] .form-select { background-color:#12141f; border-color:#2f3350 }
-        [data-bs-theme=dark] .btn-light { background-color:#2a2e45; border-color:#2a2e45; color:#e6e6ec }
-        [data-bs-theme=dark] .btn-light:hover { background-color:#363b59; color:#fff }
-        .theme-toggle { cursor:pointer }
-        .poster { aspect-ratio:2/3; object-fit:cover }
-        .seat { width:44px } .screen { height:8px; background:#adb5bd; border-radius:50% 50% 0 0 }
-        /* ===== Admin sidebar ===== */
-        .admin-wrap { display:flex; min-height:100vh }
-        .sidebar { width:270px; flex-shrink:0; background:#0b0b0f; color:#eee; padding:20px 16px;
-                   position:sticky; top:0; height:100vh; overflow-y:auto; display:flex; flex-direction:column }
-        .sidebar .brand { font-weight:700; font-size:1.15rem; padding:4px 10px 18px; border-bottom:1px solid #23232b; margin-bottom:14px }
-        .side-link { display:flex; align-items:center; gap:14px; padding:10px 12px; border-radius:10px; color:#e6e6ec;
-                     text-decoration:none; margin-bottom:2px; background:none; border:0; width:100%; text-align:left; font-size:.95rem }
-        .side-link i { font-size:1.15rem; color:#9a9aa6; width:22px }
-        a.side-link:hover { background:#1a1a22; color:#fff }
-        .side-link.active { background:#1f1f2b; box-shadow:inset 3px 0 0 #e50914; color:#fff }
-        .side-link.active i { color:#fff }
-        .side-link.disabled { opacity:.45; cursor:not-allowed }
-        .side-link.disabled small { margin-left:auto; font-size:.7rem }
-        .sidebar .bottom { margin-top:auto; border-top:1px solid #23232b; padding-top:12px }
-        .side-link.logout, .side-link.logout i { color:#ff4d57 }
-        .admin-main { flex:1; min-width:0; padding:28px }
-        @media (max-width: 768px) {
-            .admin-wrap { flex-direction:column }
-            .sidebar { width:100%; height:auto; position:static }
-        }
-    </style>
+    <link href="{{ asset('css/cinebook.css') }}" rel="stylesheet">
 </head>
 <body>
 @if($isAdminArea)
@@ -72,7 +39,7 @@
     @endphp
     <div class="admin-wrap">
         <aside class="sidebar">
-            <div class="brand"><i class="bi bi-camera-reels me-2"></i>CINEMA ADMIN</div>
+            <a class="brand text-white text-decoration-none" href="{{ route('admin.home') }}"><i class="bi bi-camera-reels me-2 text-danger"></i>CINEBOOK <span class="text-danger">QUẢN TRỊ</span></a>
             @foreach($menu as [$route, $icon, $label, $pattern])
                 @if($route)
                     <a href="{{ route($route) }}" class="side-link {{ request()->routeIs($pattern) ? 'active' : '' }}">
@@ -91,6 +58,10 @@
             </div>
         </aside>
         <main class="admin-main">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="small text-secondary">Khu vực quản trị <span class="mx-1">/</span> <span class="text-light">@yield('title', 'Tổng quan')</span></div>
+                <a href="{{ route('home') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-up-right me-1"></i>Xem trang phim</a>
+            </div>
             @include('partials.back-link')
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if($errors->any())
@@ -100,10 +71,21 @@
         </main>
     </div>
 @else
-    <nav class="navbar navbar-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{{ route('home') }}">🎬 CineBook</a>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+    <nav class="navbar navbar-dark">
+        <div class="container py-2 d-flex flex-wrap align-items-center gap-2">
+            <a class="navbar-brand fw-bold me-2" href="{{ route('home') }}"><span class="brand-mark"><i class="bi bi-play-fill"></i></span>CineBook</a>
+            <div class="site-nav-links d-flex align-items-center gap-1 me-auto">
+                <a class="site-nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Trang chủ</a>
+                <a class="site-nav-link" href="{{ route('home', ['period' => 'showing']) }}#danh-sach-phim">Phim đang chiếu</a>
+                <a class="site-nav-link" href="{{ route('home', ['period' => 'coming']) }}#danh-sach-phim">Phim sắp chiếu</a>
+                <a class="site-nav-link" href="{{ route('home') }}#danh-sach-phim">Phim</a>
+                <a class="site-nav-link {{ request()->routeIs('cinemas.*') ? 'active' : '' }}" href="{{ route('cinemas.index') }}">Hệ thống rạp</a>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+                <form class="d-none d-lg-flex" method="GET" action="{{ route('home') }}" role="search">
+                    <label for="nav-search" class="visually-hidden">Tìm phim</label>
+                    <input id="nav-search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Tìm phim..." aria-label="Tìm phim">
+                </form>
                 @php
                     $navCities = \App\Models\City::has('cinemas')->orderBy('name')->get();
                     $navCity = \App\Support\CurrentCity::get();
@@ -135,7 +117,7 @@
             </div>
         </div>
     </nav>
-    <main class="container pb-5">
+    <main class="container pb-5 site-main">
         @include('partials.back-link')
         @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
         @if($errors->any())
@@ -143,6 +125,16 @@
         @endif
         @yield('content')
     </main>
+    <footer class="site-footer">
+        <div class="container py-4 py-md-5">
+            <div class="row g-4">
+                <div class="col-md-5"><a class="navbar-brand fw-bold text-white" href="{{ route('home') }}"><span class="brand-mark"><i class="bi bi-play-fill"></i></span>CineBook</a><p class="small mt-3 mb-0">Tìm phim hay, chọn suất chiếu và giữ chỗ yêu thích thật dễ dàng.</p></div>
+                <div class="col-6 col-md-3"><strong class="text-white">Khám phá</strong><div class="d-grid gap-2 small mt-2"><a href="{{ route('home') }}">Phim</a><a href="{{ route('cinemas.index') }}">Hệ thống rạp</a><a href="{{ route('bookings.index') }}">Vé của tôi</a></div></div>
+                <div class="col-6 col-md-4"><strong class="text-white">Hỗ trợ khách hàng</strong><p class="small mt-2 mb-0">Cần hỗ trợ đặt vé? Hãy liên hệ với quản trị viên hệ thống CineBook.</p></div>
+            </div>
+            <div class="small border-top border-secondary border-opacity-25 mt-4 pt-3">© {{ now()->year }} CineBook · Trải nghiệm điện ảnh của bạn</div>
+        </div>
+    </footer>
 @endif
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>

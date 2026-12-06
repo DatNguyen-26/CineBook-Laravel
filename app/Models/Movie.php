@@ -32,10 +32,20 @@ class Movie extends Model
     }
 
     // $movie->poster_url
-    public function getPosterUrlAttribute(): string
+    public function getPosterUrlAttribute(): ?string
     {
-        return $this->poster
-            ? Storage::url($this->poster)
-            : 'https://placehold.co/300x450/14172b/ffffff?text='.urlencode($this->title);
+        if (! $this->poster) {
+            return null;
+        }
+
+        if (filter_var($this->poster, FILTER_VALIDATE_URL) && in_array(parse_url($this->poster, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            return $this->poster;
+        }
+
+        if (! Storage::disk('public')->exists($this->poster)) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->poster);
     }
 }

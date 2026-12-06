@@ -99,4 +99,23 @@ class PromotionTest extends TestCase
             ->post(route('bookings.promotion.apply', $booking), ['code' => 'CINE10'])
             ->assertForbidden();
     }
+
+    public function test_expired_booking_cannot_have_its_promotion_removed(): void
+    {
+        $user = User::factory()->create();
+        $booking = $this->makeBooking($user, $this->makeShowtime(), ['A1'], [
+            'promotion_id' => $this->makePromotion()->id,
+            'discount_amount' => 9000,
+            'total_price' => 81000,
+        ]);
+        $booking->forceFill(['created_at' => now()->subMinutes(20)])->save();
+
+        $this->actingAs($user)->delete(route('bookings.promotion.remove', $booking))
+            ->assertRedirect(route('bookings.index'))
+            ->assertSessionHasErrors('booking');
+
+        $this->assertNotNull($booking->fresh()->cancelled_at);
+        $this->assertSame(81000, (int) $booking->fresh()->total_price);
+        $this->assertNull($booking->fresh()->seats()->first()->seat_claim_key);
+    }
 }

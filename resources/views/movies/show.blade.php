@@ -2,7 +2,7 @@
 @section('title', $movie->title)
 @section('content')
 <div class="row g-4">
-    <div class="col-md-3"><img src="{{ $movie->poster_url }}" class="w-100 rounded poster" alt="{{ $movie->title }}"></div>
+    <div class="col-md-3">@include('partials.movie-poster', ['movie' => $movie, 'class' => 'rounded'])</div>
     <div class="col-md-9">
         <h2>{{ $movie->title }}</h2>
         <p>

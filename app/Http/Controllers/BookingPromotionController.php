@@ -17,15 +17,19 @@ class BookingPromotionController extends Controller
         $request->validate(['code' => 'required|string|max:30'], ['code.required' => 'Vui lòng nhập mã khuyến mãi.']);
         $code = strtoupper(trim($request->input('code')));
 
-        // Trả lại lượt dùng mã của các đơn đã hết hạn giữ ghế
-        Booking::releaseExpired();
-        if (! Booking::whereKey($booking->id)->whereNull('cancelled_at')->exists()) {
-            return redirect()->route('bookings.index')
-                ->withErrors(['booking' => 'Đơn #'.$booking->id.' đã quá hạn giữ ghế nên bị hủy. Vui lòng đặt lại.']);
-        }
-
-        // Khóa dòng mã khuyến mãi để 2 người không cùng lấy lượt cuối cùng
+        // Khóa booking và mã để không đổi được đơn đã thanh toán/hết hạn đồng thời.
         $result = DB::transaction(function () use ($request, $booking, $code) {
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            if ($booking->isPaid() || $booking->isCancelled()) {
+                return ['booking_error' => 'Đơn này đã thanh toán, bị hủy hoặc không còn hiệu lực.'];
+            }
+            if ($booking->isExpired()) {
+                $booking->forceFill(['cancelled_at' => now()])->save();
+                $booking->seats()->where('seat_claim_key', 1)->update(['seat_claim_key' => null]);
+
+                return ['booking_error' => 'Đơn #'.$booking->id.' đã quá hạn giữ ghế nên bị hủy. Vui lòng đặt lại.'];
+            }
+
             $promotion = Promotion::where('code', $code)->lockForUpdate()->first();
             if (! $promotion) {
                 return ['error' => 'Mã khuyến mãi không tồn tại.'];
@@ -49,6 +53,10 @@ class BookingPromotionController extends Controller
             return ['promotion' => $promotion, 'discount' => $discount];
         });
 
+        if (isset($result['booking_error'])) {
+            return redirect()->route('bookings.index')->withErrors(['booking' => $result['booking_error']]);
+        }
+
         if (isset($result['error'])) {
             return back()->withInput()->withErrors(['code' => $result['error']]);
         }
@@ -62,11 +70,34 @@ class BookingPromotionController extends Controller
     {
         $this->authorizeBooking($booking);
 
-        $booking->forceFill([
-            'total_price' => (int) $booking->total_price + (int) $booking->discount_amount,
-            'promotion_id' => null,
-            'discount_amount' => 0,
-        ])->save();
+        $result = DB::transaction(function () use ($booking): string {
+            $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            if ($booking->isPaid() || $booking->isCancelled()) {
+                return 'invalid';
+            }
+            if ($booking->isExpired()) {
+                $booking->forceFill(['cancelled_at' => now()])->save();
+                $booking->seats()->where('seat_claim_key', 1)->update(['seat_claim_key' => null]);
+
+                return 'expired';
+            }
+
+            $booking->forceFill([
+                'total_price' => (int) $booking->total_price + (int) $booking->discount_amount,
+                'promotion_id' => null,
+                'discount_amount' => 0,
+            ])->save();
+
+            return 'removed';
+        });
+
+        if ($result !== 'removed') {
+            return redirect()->route('bookings.index')->withErrors([
+                'booking' => $result === 'expired'
+                    ? 'Đơn đã quá hạn giữ ghế nên bị hủy. Vui lòng đặt lại.'
+                    : 'Đơn này đã thanh toán hoặc bị hủy, không thể thay đổi khuyến mãi.',
+            ]);
+        }
 
         return redirect()->route('bookings.payment', $booking)->with('success', 'Đã gỡ mã khuyến mãi.');
     }

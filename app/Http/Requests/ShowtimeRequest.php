@@ -24,7 +24,7 @@ class ShowtimeRequest extends FormRequest
         }
 
         return [
-            'movie_id' => 'required|exists:movies,id',
+            'movie_id' => 'required|exists:movies,id,deleted_at,NULL',
             'room_id' => 'required|exists:rooms,id',
             'start_time' => $startRules,
             'price' => 'required|integer|min:0',
@@ -79,7 +79,14 @@ class ShowtimeRequest extends FormRequest
 
             // Kiểm tra trùng giờ trong cùng phòng (thời lượng phim + 15 phút dọn phòng)
             $start = Carbon::parse($data['start_time']);
-            $end = $start->copy()->addMinutes(Movie::find($data['movie_id'])->duration + 15);
+            $movie = Movie::query()->find($data['movie_id']);
+            if (! $movie) {
+                $validator->errors()->add('movie_id', 'Phim không tồn tại hoặc đã bị xóa.');
+
+                return;
+            }
+
+            $end = $start->copy()->addMinutes($movie->duration + 15);
 
             $conflict = Showtime::with('movie')
                 ->where('room_id', $data['room_id'])

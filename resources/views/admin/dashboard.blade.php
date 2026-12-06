@@ -1,20 +1,21 @@
 @extends('layouts.site')
 @section('title', 'Tổng quan')
 @section('content')
-<h4 class="mb-4">Tổng quan</h4>
+<div class="mb-4"><span class="eyebrow">CineBook · Quản trị</span><h1 class="h3 mb-1">Tổng quan</h1><p class="text-muted mb-0">Tình hình hoạt động của hệ thống rạp.</p></div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Doanh thu hôm nay</small><h4 class="mb-0 text-success">{{ number_format($stats['revenue_today']) }}đ</h4></div></div>
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Doanh thu tháng này</small><h4 class="mb-0 text-success">{{ number_format($stats['revenue_month']) }}đ</h4></div></div>
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Đơn đặt hôm nay</small><h4 class="mb-0">{{ $stats['bookings_today'] }}</h4></div></div>
-    <div class="col-6 col-lg-3">
+<div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Doanh thu hôm nay</small><h4 class="mb-0 text-success">{{ number_format($stats['revenue_today']) }}đ</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Doanh thu tháng này</small><h4 class="mb-0 text-success">{{ number_format($stats['revenue_month']) }}đ</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Vé đã thanh toán</small><h4 class="mb-0">{{ number_format($stats['tickets_sold']) }}</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Đơn đặt hôm nay</small><h4 class="mb-0">{{ $stats['bookings_today'] }}</h4></div></div>
+    <div class="col">
         <a class="text-decoration-none text-reset" href="{{ route('admin.bookings.index', ['payment' => 'unpaid']) }}">
-            <div class="card card-body"><small class="text-muted">Đơn chờ thanh toán</small><h4 class="mb-0 text-warning">{{ $stats['unpaid'] }}</h4></div>
+            <div class="card card-body h-100"><small class="text-muted">Đơn chờ thanh toán</small><h4 class="mb-0 text-warning">{{ $stats['unpaid'] }}</h4></div>
         </a>
     </div>
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Số phim</small><h4 class="mb-0">{{ $stats['movies'] }}</h4></div></div>
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Suất chiếu sắp tới</small><h4 class="mb-0">{{ $stats['upcoming'] }}</h4></div></div>
-    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-muted">Khách hàng</small><h4 class="mb-0">{{ $stats['customers'] }}</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Phim</small><h4 class="mb-0">{{ $stats['movies'] }}</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Suất chiếu sắp tới</small><h4 class="mb-0">{{ $stats['upcoming'] }}</h4></div></div>
+    <div class="col"><div class="card card-body h-100"><small class="text-muted">Khách hàng</small><h4 class="mb-0">{{ $stats['customers'] }}</h4></div></div>
 </div>
 
 <div class="row g-4">

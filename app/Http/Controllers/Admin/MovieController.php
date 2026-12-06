@@ -8,6 +8,7 @@ use App\Models\Genre;
 use App\Models\Movie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class MovieController extends Controller
 {
@@ -44,13 +45,30 @@ class MovieController extends Controller
     public function update(MovieRequest $request, Movie $movie)
     {
         $data = $request->validated();
+        $oldPoster = $movie->poster;
+        $newPoster = null;
+
         if ($request->hasFile('poster')) {
-            if ($movie->poster) {
-                Storage::disk('public')->delete($movie->poster);
+            $newPoster = $request->file('poster')->store('posters', 'public');
+            if (! $newPoster) {
+                return back()->withInput()->withErrors(['poster' => 'Không thể lưu ảnh poster mới.']);
             }
-            $data['poster'] = $request->file('poster')->store('posters', 'public');
+            $data['poster'] = $newPoster;
         }
-        $movie->update($data);
+
+        try {
+            $movie->update($data);
+        } catch (Throwable $exception) {
+            if ($newPoster) {
+                Storage::disk('public')->delete($newPoster);
+            }
+
+            throw $exception;
+        }
+
+        if ($newPoster && $oldPoster) {
+            Storage::disk('public')->delete($oldPoster);
+        }
 
         return redirect()->route('admin.movies.index')->with('success', 'Đã cập nhật phim.');
     }

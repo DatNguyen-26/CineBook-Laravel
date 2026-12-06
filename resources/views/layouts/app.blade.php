@@ -13,8 +13,18 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <link href="{{ asset('css/cinebook.css') }}" rel="stylesheet">
+        <style>
+            .bg-gray-100 { background:#090a0f!important; }
+            .bg-white { background:#12141c!important; color:#f5f5f7!important; }
+            .text-gray-900 { color:#f5f5f7!important; }
+            .text-gray-500,.text-gray-600 { color:#a7a9b3!important; }
+            .border-gray-200,.border-gray-300 { border-color:rgba(255,255,255,.12)!important; }
+            input,select,textarea { background-color:#11131b!important; border-color:#30323e!important; color:#f5f5f7!important; }
+            a { color:#ff7788; }
+        </style>
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased" data-bs-theme="dark">
         <div class="min-h-screen bg-gray-100">
             @include('layouts.navigation')
 

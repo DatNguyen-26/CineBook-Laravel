@@ -35,8 +35,19 @@
     </div>
     <div class="mb-3">
         <label class="form-label">Poster</label>
-        <input type="file" name="poster" class="form-control">
+        <input type="file" name="poster" class="form-control" accept="image/*" id="poster-input">
+        <div class="form-text">Ảnh JPG, PNG hoặc WebP, dung lượng tối đa 2 MB.</div>
+        @if($movie->poster_url)<img src="{{ $movie->poster_url }}" id="poster-preview" class="poster-preview mt-3" alt="Poster hiện tại">@else<img id="poster-preview" class="poster-preview mt-3 d-none" alt="Xem trước poster">@endif
     </div>
     <div><button class="btn btn-primary">Lưu</button> <a href="{{ route('admin.movies.index') }}" class="btn btn-light">Quay lại</a></div>
 </form>
+<script>
+    document.getElementById('poster-input')?.addEventListener('change', function () {
+        const preview = document.getElementById('poster-preview');
+        const file = this.files?.[0];
+        if (!file || !preview) return;
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('d-none');
+    });
+</script>
 @endsection
